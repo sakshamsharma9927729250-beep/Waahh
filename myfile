@@ -1,1 +1,45 @@
 #don't start tommorow
+AI & Agentic Workflows ke Day 1–2 ke liye ek chhota, clean Python starter script (Gemini API ke saath, .env se key read karte hue, aur streaming response ke saath).
+
+1. Setup
+Bash
+pip install google-genai python-dotenv
+.env file mein apni key rakho:
+
+Code snippet
+GEMINI_API_KEY=your_api_key_here
+2. Starter Script (agent_day1_2.py)
+Python
+import os
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+load_dotenv()
+
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+
+SYSTEM_INSTRUCTION = (
+    "You are a concise developer assistant. "
+    "Reply in short, actionable bullet points."
+)
+
+def ask_stream(prompt: str, temperature: float = 0.2) -> None:
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        temperature=temperature,
+    )
+
+    for chunk in client.models.generate_content_stream(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config=config,
+    ):
+        if chunk.text:
+            print(chunk.text, end="", flush=True)
+    print()
+
+if __name__ == "__main__":
+    user_prompt = input("Ask AI: ").strip()
+    if user_prompt:
+        ask_stream(user_prompt)
