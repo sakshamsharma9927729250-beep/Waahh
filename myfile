@@ -43,3 +43,5 @@ if __name__ == "__main__":
     user_prompt = input("Ask AI: ").strip()
     if user_prompt:
         ask_stream(user_prompt)
+
+umeed hai iss mai bhi aapko maja aa raha hoga isska bhi next jaldi hi aayega tab tak ke liye...jai hind
