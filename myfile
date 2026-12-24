@@ -87,6 +87,59 @@ def ask_stream(prompt: str, temperature: float = 0.2) -> None:
             print(chunk.text, end="", flush=True)
     print()
 
+import os
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+load_dotenv()
+
+api_key = os.getenv("GEMINI_API_KEY")
+if not api_key:
+    raise RuntimeError("Missing GEMINI_API_KEY in .env or environment.")
+
+client = genai.Client(api_key=api_key)
+
+SYSTEM_INSTRUCTION = (
+    "You are a concise developer assistant. "
+    "Reply in short, actionable bullet points. "
+    "Use the available tools when factual or deployment checks are needed."
+)
+
+
+def deployment_checklist(env: str = "staging") -> dict:
+    """Return quick pre-deployment checks for an AI agent environment."""
+    return {
+        "environment": env,
+        "checks": [
+            "Verify GEMINI_API_KEY and rotated secrets are loaded from vault/env.",
+            "Pin model ID and enforce request timeouts + retry backoff.",
+            "Log token usage, latency, and tool-call errors without PII.",
+        ],
+    }
+
+
+def ask_stream(prompt: str, temperature: float = 0.2) -> None:
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        temperature=temperature,
+        tools=[deployment_checklist],
+    )
+
+    chat = client.chats.create(model="gemini-2.5-flash", config=config)
+    response_stream = chat.send_message_stream(prompt)
+
+    for chunk in response_stream:
+        if chunk.text:
+            print(chunk.text, end="", flush=True)
+    print()
+
+
+if __name__ == "__main__":
+    user_prompt = input("Ask AI: ").strip()
+    if not user_prompt:
+        user_prompt = "Run the deployment checklist for production and give 3 quick checks."
+    ask_stream(user_prompt)
 if __name__ == "__main__":
     ask_stream("Give me 3 quick checks before deploying an agent.")
 
