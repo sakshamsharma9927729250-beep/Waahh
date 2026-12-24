@@ -144,3 +144,9 @@ if __name__ == "__main__":
     ask_stream("Give me 3 quick checks before deploying an agent.")
 
 <FollowUp label="Want me to add a minimal tool-calling example to this script?" query="Add a minimal tool-calling example to agent_day1_2.py using google-genai."/>
+Quick notes for your commit
+Automatic function calling: Passing deployment_checklist directly in tools=[...] works with the google-genai SDK as long as the function has type hints and a docstring.
+
+Conversation state: Switching from generate_content_stream to chats.create(...).send_message_stream(...) keeps multi-turn context if you wrap the input() loop in a while loop.
+
+Repo hygiene: Make sure .env is in .gitignore before hitting Commit changes....
