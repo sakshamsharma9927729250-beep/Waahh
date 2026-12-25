@@ -143,10 +143,54 @@ if __name__ == "__main__":
 if __name__ == "__main__":
     ask_stream("Give me 3 quick checks before deploying an agent.")
 
-<FollowUp label="Want me to add a minimal tool-calling example to this script?" query="Add a minimal tool-calling example to agent_day1_2.py using google-genai."/>
-Quick notes for your commit
-Automatic function calling: Passing deployment_checklist directly in tools=[...] works with the google-genai SDK as long as the function has type hints and a docstring.
+from google.genai import types
 
-Conversation state: Switching from generate_content_stream to chats.create(...).send_message_stream(...) keeps multi-turn context if you wrap the input() loop in a while loop.
 
-Repo hygiene: Make sure .env is in .gitignore before hitting Commit changes....
+SYSTEM_INSTRUCTION = (
+    "You are a concise developer assistant. "
+    "Reply in short, actionable bullet points. "
+    "Use the available tools when factual or deployment checks are needed."
+)
+
+
+def deployment_checklist(env: str = "staging") -> dict:
+    """Return quick pre-deployment checks for an AI agent environment."""
+    return {
+        "environment": env,
+        "checks": [
+            "Verify GEMINI_API_KEY and rotated secrets are loaded from vault/env.",
+            "Pin model ID and enforce request timeouts + retry backoff.",
+            "Log token usage, latency, and tool-call errors without PII.",
+        ],
+    }
+
+
+def ask_stream(prompt: str, temperature: float = 0.2) -> None:
+    load_dotenv()
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Missing GEMINI_API_KEY in .env or environment.")
+
+    client = genai.Client(api_key=api_key)
+    config = types.GenerateContentConfig(
+        system_instruction=SYSTEM_INSTRUCTION,
+        temperature=temperature,
+        tools=[deployment_checklist],
+    )
+    chat = client.chats.create(model="gemini-2.5-flash", config=config)
+    response_stream = chat.send_message_stream(prompt)
+
+    for chunk in response_stream:
+        if chunk.text:
+            print(chunk.text, end="", flush=True)
+    print()
+
+
+if __name__ == "__main__":
+    while True:
+        user_prompt = input("Ask AI (or 'exit'): ").strip()
+        if not user_prompt:
+            user_prompt = "Run the deployment checklist for production and give 3 quick checks."
+        if user_prompt.lower() in {"exit", "quit"}:
+            break
+        ask_stream(user_prompt)
